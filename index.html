@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>编解码工具</title>
+<style>
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: #101218;
+    color: #e8eaf0;
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 22px 16px 28px 16px; }
+  h1 { font-size: 24px; margin: 0 0 4px 0; font-weight: 700; letter-spacing: 0.02em; }
+  .sub { color: #9aa1b1; font-size: 13.5px; margin: 0 0 18px 0; }
+  .sub b { color: #7dd8c8; font-weight: 600; }
+
+  .card {
+    background: #171a21;
+    border: 1px solid #262b36;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .card-head {
+    display: -webkit-flex; display: flex;
+    -webkit-justify-content: space-between; justify-content: space-between;
+    -webkit-align-items: center; align-items: center;
+    margin-bottom: 10px;
+  }
+  .card-title { font-size: 14px; font-weight: 700; color: #c9cedb; }
+  .count { font-size: 12.5px; color: #7c8496; }
+  textarea {
+    display: block; width: 100%;
+    min-height: 132px;
+    background: #0d0f14;
+    border: 1px solid #2a2f3c;
+    border-radius: 10px;
+    color: #eef0f6;
+    padding: 11px 12px;
+    font-family: Menlo, Consolas, "Courier New", monospace;
+    font-size: 14.5px;
+    line-height: 1.6;
+    resize: vertical;
+    outline: none;
+    -webkit-appearance: none; appearance: none;
+  }
+  textarea:focus { border-color: #3fae9c; }
+  textarea::-webkit-input-placeholder { color: #5d6474; }
+  textarea::placeholder { color: #5d6474; }
+
+  .row { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 10px -4px 0 -4px; }
+  .row > * { margin: 0 4px 8px 4px; }
+
+  button {
+    min-height: 44px;
+    padding: 9px 16px;
+    border-radius: 10px;
+    border: 1px solid #333a49;
+    background: #20242f;
+    color: #e8eaf0;
+    font-size: 15px;
+    font-family: inherit;
+    cursor: pointer;
+    -webkit-appearance: none; appearance: none;
+    -webkit-tap-highlight-color: rgba(0,0,0,0);
+  }
+  button:active { background: #2a2f3d; }
+  button.primary { background: #2fbfa8; border-color: #2fbfa8; color: #06231d; font-weight: 700; }
+  button.primary:active { background: #27a891; }
+  button.ghost { background: transparent; color: #aab1c2; }
+  button.small { min-height: 38px; padding: 6px 12px; font-size: 13.5px; }
+
+  .actions { padding: 4px 2px 2px 2px; }
+  .group {
+    display: -webkit-flex; display: flex;
+    -webkit-align-items: center; align-items: center;
+    -webkit-flex-wrap: wrap; flex-wrap: wrap;
+    padding: 9px 0;
+    border-bottom: 1px dashed #262b36;
+  }
+  .group:last-child { border-bottom: none; }
+  .group-name {
+    width: 72px; -webkit-flex: 0 0 72px; flex: 0 0 72px;
+    font-weight: 700; font-size: 15px; color: #e8eaf0;
+  }
+  .group-name span { display: block; font-size: 11.5px; font-weight: 400; color: #7c8496; margin-top: 1px; }
+  .group button { -webkit-flex: 1 1 0; flex: 1 1 0; margin-left: 8px; min-width: 96px; }
+
+  .opts { margin-top: 12px; }
+  .opt {
+    display: -webkit-flex; display: flex;
+    -webkit-align-items: center; align-items: center;
+    -webkit-justify-content: space-between; justify-content: space-between;
+    padding: 7px 0;
+    border-bottom: 1px dashed #232833;
+  }
+  .opt:last-child { border-bottom: none; }
+  .opt label { font-size: 13.5px; color: #aab1c2; padding-right: 10px; }
+  select {
+    min-height: 40px;
+    max-width: 58%;
+    background: #0d0f14;
+    color: #e8eaf0;
+    border: 1px solid #333a49;
+    border-radius: 9px;
+    padding: 7px 9px;
+    font-size: 14px;
+    font-family: inherit;
+  }
+
+  .status {
+    display: none;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 14px;
+    margin-bottom: 14px;
+    word-break: break-all;
+  }
+  .status.ok { display: block; background: #12302a; border: 1px solid #1f5a4d; color: #8fe3d2; }
+  .status.err { display: block; background: #381d22; border: 1px solid #6e2f38; color: #ffb3ba; }
+
+  .hint { font-size: 12.5px; color: #7c8496; margin: 2px 2px 0 2px; line-height: 1.7; }
+  footer { text-align: center; margin-top: 22px; font-size: 13.5px; color: #7c8496; }
+  footer a {
+    display: inline-block;
+    color: #7dd8c8; text-decoration: none;
+    padding: 10px 14px; min-height: 40px;
+  }
+  footer .note { display: block; margin-top: 2px; font-size: 12.5px; }
+
+  @media (min-width: 640px) {
+    .wrap { padding-top: 34px; }
+    h1 { font-size: 28px; }
+    textarea { min-height: 150px; }
+    .group-name { width: 92px; -webkit-flex-basis: 92px; flex-basis: 92px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>编解码工具</h1>
+  <p class="sub">Base64 · URL · JSON &nbsp;|&nbsp; <b>全部在浏览器本地处理</b>，不上传、不联网</p>
+
+  <div id="status" class="status"></div>
+
+  <div class="card">
+    <div class="card-head">
+      <span class="card-title">输入</span>
+      <span class="count" id="inCount">0 字符</span>
+    </div>
+    <textarea id="input" placeholder="粘贴要处理的文本、链接或 JSON，支持中文…" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+    <div class="row">
+      <button type="button" class="small ghost" id="btnExample">填入示例</button>
+      <button type="button" class="small ghost" id="btnClearIn">清空输入</button>
+    </div>
+  </div>
+
+  <div class="card actions">
+    <div class="group">
+      <div class="group-name">Base64<span>中文不乱码</span></div>
+      <button type="button" class="primary" id="btnB64Enc">编码</button>
+      <button type="button" id="btnB64Dec">解码</button>
+    </div>
+    <div class="group">
+      <div class="group-name">URL<span>百分号编码</span></div>
+      <button type="button" class="primary" id="btnUrlEnc">编码</button>
+      <button type="button" id="btnUrlDec">解码</button>
+    </div>
+    <div class="group">
+      <div class="group-name">JSON<span>格式化校验</span></div>
+      <button type="button" class="primary" id="btnJsonFmt">格式化</button>
+      <button type="button" id="btnJsonMin">压缩</button>
+    </div>
+
+    <div class="opts">
+      <div class="opt">
+        <label for="optB64">Base64 输出格式</label>
+        <select id="optB64">
+          <option value="std" selected>标准（带 = 填充）</option>
+          <option value="url">URL 安全（- _ 无填充）</option>
+        </select>
+      </div>
+      <div class="opt">
+        <label for="optUrl">URL 编码方式</label>
+        <select id="optUrl">
+          <option value="component" selected>参数值（编码 / ? &amp; =）</option>
+          <option value="uri">整段链接（保留 : / ? &amp; =）</option>
+        </select>
+      </div>
+      <div class="opt">
+        <label for="optJson">JSON 缩进</label>
+        <select id="optJson">
+          <option value="2" selected>2 个空格</option>
+          <option value="4">4 个空格</option>
+          <option value="tab">Tab</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <span class="card-title">结果</span>
+      <span class="count" id="outCount">0 字符</span>
+    </div>
+    <textarea id="output" placeholder="处理结果显示在这里，可长按选中复制…" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+    <div class="row">
+      <button type="button" class="primary" id="btnCopy" style="-webkit-flex:1 1 120px;flex:1 1 120px;">复制结果</button>
+      <button type="button" id="btnFillBack" style="-webkit-flex:1 1 120px;flex:1 1 120px;">填回输入</button>
+      <button type="button" class="ghost" id="btnClearAll">全部清空</button>
+    </div>
+    <p class="hint">复制不成功时，结果会自动被选中，长按即可手动复制。Base64 解码兼容 URL 安全格式和缺失的 = 填充，粘贴时带空格、换行也能解。</p>
+  </div>
+
+  <footer>
+    <a href="https://123476.xyz">← 返回工具导航</a>
+    <span class="note">随风而来 · 工具导航</span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var input = document.getElementById('input');
+  var output = document.getElementById('output');
+  var statusBox = document.getElementById('status');
+  var inCount = document.getElementById('inCount');
+  var outCount = document.getElementById('outCount');
+  var optB64 = document.getElementById('optB64');
+  var optUrl = document.getElementById('optUrl');
+  var optJson = document.getElementById('optJson');
+
+  function showStatus(msg, isError) {
+    statusBox.className = 'status ' + (isError ? 'err' : 'ok');
+    statusBox.innerHTML = '';
+    statusBox.appendChild(document.createTextNode(msg));
+  }
+  function hideStatus() {
+    statusBox.className = 'status';
+    statusBox.innerHTML = '';
+  }
+  function updateCounts() {
+    inCount.innerHTML = input.value.length + ' 字符';
+    outCount.innerHTML = output.value.length + ' 字符';
+  }
+  function setResult(text, msg) {
+    output.value = text;
+    updateCounts();
+    if (msg) { showStatus(msg, false); }
+  }
+  function getInput() {
+    var v = input.value;
+    if (!v || !v.replace(/\s/g, '')) {
+      showStatus('输入是空的，先粘贴要处理的内容。', true);
+      input.focus();
+      return null;
+    }
+    return v;
+  }
+
+  /* ---------- Base64（UTF-8 安全） ---------- */
+  function base64Encode(str, urlSafe) {
+    var binary = encodeURIComponent(str).replace(/%([0-9A-F]{2})/g, function (m, hex) {
+      return String.fromCharCode(parseInt(hex, 16));
+    });
+    var out = btoa(binary);
+    if (urlSafe) {
+      out = out.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+    return out;
+  }
+  function base64Decode(str) {
+    var s = str.replace(/\s/g, '').replace(/-/g, '+').replace(/_/g, '/');
+    if (!s) { throw new Error('没有可解码的内容。'); }
+    if (!/^[A-Za-z0-9+\/]+={0,2}$/.test(s)) {
+      throw new Error('这不是有效的 Base64：含有非法字符，请检查是否粘贴完整。');
+    }
+    var core = s.replace(/=+$/, '');
+    if (core.length % 4 === 1) {
+      throw new Error('这不是有效的 Base64：长度不对，可能少复制了字符。');
+    }
+    while (core.length % 4 !== 0) { core += '='; }
+    var binary;
+    try {
+      binary = atob(core);
+    } catch (e) {
+      throw new Error('Base64 解码失败，请检查内容是否完整。');
+    }
+    var pct = '';
+    for (var i = 0; i < binary.length; i++) {
+      var hex = binary.charCodeAt(i).toString(16).toUpperCase();
+      pct += '%' + (hex.length < 2 ? '0' + hex : hex);
+    }
+    try {
+      return { text: decodeURIComponent(pct), utf8: true };
+    } catch (e2) {
+      return { text: binary, utf8: false };
+    }
+  }
+
+  /* ---------- 动作 ---------- */
+  function doB64Encode() {
+    var v = getInput(); if (v === null) { return; }
+    try {
+      var urlSafe = optB64.value === 'url';
+      setResult(base64Encode(v, urlSafe),
+        urlSafe ? 'Base64 编码完成（URL 安全格式，无 = 填充）。' : 'Base64 编码完成。');
+    } catch (e) {
+      showStatus('Base64 编码失败：' + e.message, true);
+    }
+  }
+  function doB64Decode() {
+    var v = getInput(); if (v === null) { return; }
+    try {
+      var r = base64Decode(v);
+      setResult(r.text, r.utf8 ? 'Base64 解码完成。' : '已解码，但结果不是 UTF-8 文本，已按原文显示，可能有乱码。');
+    } catch (e) {
+      showStatus(e.message, true);
+    }
+  }
+  function doUrlEncode() {
+    var v = getInput(); if (v === null) { return; }
+    try {
+      var out = optUrl.value === 'uri' ? encodeURI(v) : encodeURIComponent(v);
+      setResult(out, 'URL 编码完成。');
+    } catch (e) {
+      showStatus('URL 编码失败：内容含有无法编码的字符。', true);
+    }
+  }
+  function doUrlDecode() {
+    var v = getInput(); if (v === null) { return; }
+    var s = v.replace(/^\s+|\s+$/g, '');
+    try {
+      setResult(decodeURIComponent(s), 'URL 解码完成。');
+    } catch (e) {
+      try {
+        setResult(decodeURI(s), 'URL 解码完成（部分 % 编码不完整，已尽量还原）。');
+      } catch (e2) {
+        showStatus('URL 解码失败：% 后面的编码不完整或不合法，请检查链接是否复制完整。', true);
+      }
+    }
+  }
+  function jsonSummary(data) {
+    if (data === null) { return '值为 null'; }
+    if (Object.prototype.toString.call(data) === '[object Array]') {
+      return '数组，共 ' + data.length + ' 项';
+    }
+    if (typeof data === 'object') {
+      var n = 0, k;
+      for (k in data) { if (Object.prototype.hasOwnProperty.call(data, k)) { n++; } }
+      return '对象，共 ' + n + ' 个字段';
+    }
+    return '类型：' + typeof data;
+  }
+  function parseJson(v) {
+    try {
+      return JSON.parse(v);
+    } catch (e) {
+      var detail = e && e.message ? e.message : '';
+      throw new Error('JSON 格式有误，无法解析。' + (detail ? '（' + detail + '）' : '') +
+        ' 常见原因：用了单引号、末尾多了逗号、键名没加双引号。');
+    }
+  }
+  function doJsonFormat() {
+    var v = getInput(); if (v === null) { return; }
+    try {
+      var data = parseJson(v);
+      var indent = optJson.value === 'tab' ? '\t' : parseInt(optJson.value, 10);
+      setResult(JSON.stringify(data, null, indent), 'JSON 校验通过，已格式化（' + jsonSummary(data) + '）。');
+    } catch (e) {
+      showStatus(e.message, true);
+    }
+  }
+  function doJsonMinify() {
+    var v = getInput(); if (v === null) { return; }
+    try {
+      var data = parseJson(v);
+      var out = JSON.stringify(data);
+      setResult(out, 'JSON 校验通过，已压缩（' + jsonSummary(data) + '，' + out.length + ' 字符）。');
+    } catch (e) {
+      showStatus(e.message, true);
+    }
+  }
+
+  /* ---------- 复制 / 填回 / 清空 ---------- */
+  function selectOutput() {
+    output.focus();
+    output.select();
+    try { output.setSelectionRange(0, output.value.length); } catch (e) {}
+  }
+  function doCopy() {
+    if (!output.value) {
+      showStatus('结果是空的，先做一次编码或解码。', true);
+      return;
+    }
+    selectOutput();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    if (ok) {
+      showStatus('已复制到剪贴板。', false);
+    } else {
+      showStatus('自动复制没成功，结果已选中，请长按手动复制。', true);
+    }
+  }
+  function doFillBack() {
+    if (!output.value) {
+      showStatus('结果是空的，没有可填回的内容。', true);
+      return;
+    }
+    input.value = output.value;
+    updateCounts();
+    showStatus('已把结果填回输入，可以继续下一步处理。', false);
+    window.scrollTo(0, 0);
+  }
+  function doClearAll() {
+    input.value = '';
+    output.value = '';
+    updateCounts();
+    hideStatus();
+    input.focus();
+  }
+
+  function bind(id, fn) {
+    var el = document.getElementById(id);
+    if (el.addEventListener) { el.addEventListener('click', fn, false); }
+    else if (el.attachEvent) { el.attachEvent('onclick', fn); }
+  }
+  bind('btnB64Enc', doB64Encode);
+  bind('btnB64Dec', doB64Decode);
+  bind('btnUrlEnc', doUrlEncode);
+  bind('btnUrlDec', doUrlDecode);
+  bind('btnJsonFmt', doJsonFormat);
+  bind('btnJsonMin', doJsonMinify);
+  bind('btnCopy', doCopy);
+  bind('btnFillBack', doFillBack);
+  bind('btnClearAll', doClearAll);
+  bind('btnClearIn', function () {
+    input.value = '';
+    updateCounts();
+    hideStatus();
+    input.focus();
+  });
+  bind('btnExample', function () {
+    input.value = '{"name":"随风而来","site":"https://123476.xyz","q":"中文测试","tags":["工具","导航"]}';
+    updateCounts();
+    showStatus('示例已填入，可以试试 JSON 格式化、Base64 编码或 URL 编码。', false);
+  });
+
+  if (input.addEventListener) {
+    input.addEventListener('input', updateCounts, false);
+    output.addEventListener('input', updateCounts, false);
+  }
+  updateCounts();
+})();
+</script>
+</body>
+</html>
